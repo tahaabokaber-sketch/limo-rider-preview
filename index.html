@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14265C">
+<title>Limo — معاينة واجهة الراكب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1B3B8F;
+    --blue-deep:#14265C;
+    --blue-soft:#EAF0FE;
+    --burg:#8C1D40;
+    --burg-soft:#FBECF1;
+    --bg:#F3F6FC;
+    --ink:#0E1B33;
+    --muted:#5A6A85;
+    --line:#DFE6F2;
+    --ok:#0C7A4E;
+    --ok-soft:#E7F6EE;
+    --warn:#9A5B06;
+    --warn-soft:#FDF1DC;
+    --r:18px;
+    --shadow:0 2px 10px rgba(16,32,64,.07);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic','Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-size:17px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  input{font-family:inherit;font-size:16px}
+  a{color:var(--blue);text-decoration:none}
+
+  /* ---------- shell ---------- */
+  #shell{max-width:1180px;margin:0 auto;padding:0}
+  #phone{
+    position:relative;background:var(--bg);min-height:100dvh;width:100%;
+    display:flex;flex-direction:column;
+  }
+  #stage{flex:1;display:flex;flex-direction:column}
+  .screen{display:none;flex:1;flex-direction:column;padding:0 18px 28px;max-width:520px;width:100%;margin:0 auto}
+  .screen.is-on{display:flex}
+
+  /* ---------- brand ---------- */
+  .brandbar{display:flex;align-items:center;gap:10px;padding:18px 0 6px}
+  .bus{width:40px;height:40px;flex:0 0 auto}
+  .brand{font-weight:700;font-size:26px;letter-spacing:.5px;color:var(--blue-deep);line-height:1}
+  .brand small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:4px}
+
+  h1{font-size:26px;line-height:1.35;margin:16px 0 8px;font-weight:700;letter-spacing:-.2px;text-align:start}
+  h2{font-size:20px;margin:0;font-weight:700}
+  .lead{color:var(--muted);font-size:15.5px;margin:0 0 18px}
+  .label{font-size:14px;font-weight:600;color:var(--muted);margin:14px 0 8px}
+  .opt{font-weight:400;color:#8A97AC;font-size:12.5px}
+
+  /* ---------- top bar inside app ---------- */
+  .appbar{display:flex;align-items:center;gap:10px;padding:14px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+  .appbar .t{font-weight:700;font-size:17px}
+  .iconbtn{width:44px;height:44px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;box-shadow:var(--shadow)}
+  .iconbtn svg{width:20px;height:20px}
+  .spacer{flex:1}
+
+  /* ---------- coach / guidance ---------- */
+  .coach{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);margin:6px 0 14px}
+  .steps{display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap}
+  .steps span{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:#EEF2F9;color:#6C7B93;white-space:nowrap}
+  .steps span.on{background:var(--burg);color:#fff}
+  .steps span.done{background:var(--blue-soft);color:var(--blue)}
+  .coach p{margin:0;font-size:14.5px;color:#33425C;line-height:1.5}
+  .coach .hand{color:var(--burg);font-weight:700}
+
+  .hint-under{font-size:13.5px;color:var(--muted);margin:10px 2px 0;line-height:1.5}
+  .hint-under b{color:var(--ink);font-weight:600}
+  .tiny{font-size:12.5px;color:#7A879C;margin:14px 2px 0;line-height:1.55}
+  .num{unicode-bidi:isolate;direction:ltr;display:inline-block}
+
+  /* ---------- buttons ---------- */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:16px;font-weight:700;font-size:17px;padding:0 16px;transition:transform .08s ease}
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(27,59,143,.24)}
+  .btn-burg{background:var(--burg);color:#fff;box-shadow:0 6px 16px rgba(140,29,64,.22)}
+  .btn-ghost{background:#fff;color:var(--blue);border:1.5px solid #C9D6F2}
+  .btn-quiet{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .btn.small{min-height:48px;font-size:15px;font-weight:600}
+  .btn[disabled]{opacity:.55}
+
+  /* ---------- fields ---------- */
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:#2A3A56}
+  .field input{width:100%;height:56px;border-radius:14px;border:1.5px solid var(--line);background:#fff;padding:0 14px;color:var(--ink);outline:none}
+  .field input::placeholder{color:#9AA6BA}
+  .field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,59,143,.12)}
+  .field .pre{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid var(--line);border-radius:14px;height:56px;padding:0 14px}
+  .field .pre b{font-weight:600;font-size:16px}
+  .field .pre button{color:var(--blue);font-weight:600;font-size:14px}
+
+  /* ---------- chips ---------- */
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{min-height:46px;padding:0 16px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-size:15px;font-weight:600;color:#33425C;display:inline-flex;align-items:center;gap:6px}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .chip.on.burg{background:var(--burg);border-color:var(--burg)}
+
+  /* ---------- cards ---------- */
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+  .line-card{background:linear-gradient(135deg,var(--blue-deep),var(--blue));color:#fff;border-radius:20px;padding:18px;box-shadow:0 8px 22px rgba(20,38,92,.22)}
+  .line-dir{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700}
+  .line-dir span{opacity:.7;font-size:18px}
+  .line-meta{margin-top:6px;font-size:14px;opacity:.85}
+
+  .wallet-chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:700;color:var(--burg);box-shadow:var(--shadow);white-space:nowrap}
+  .wallet-chip small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+
+  /* trip list */
+  .trip{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:13px;box-shadow:var(--shadow);margin-bottom:11px;position:relative}
+  .t-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .t-head .time{font-size:25px;font-weight:700;color:var(--blue-deep);line-height:1.15;letter-spacing:-.5px;white-space:nowrap;flex:0 0 auto}
+  .t-head .time small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:2px;white-space:nowrap}
+  .t-head .price{font-size:19px;font-weight:700;color:var(--ink);white-space:nowrap;flex:0 0 auto;text-align:end;line-height:1.3}
+  .t-head .price small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+  .t-meta{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .t-badges{margin-top:7px}
+  .sumcard{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .sumcard .time{font-size:24px;font-weight:700;color:var(--blue-deep);white-space:nowrap;flex:0 0 auto;line-height:1.15}
+  .sumcard .mid{flex:1;min-width:0}
+  .sumcard .mid b{display:block;font-size:15.5px}
+  .sumcard .mid span{font-size:12.5px;color:var(--muted)}
+  .badge{position:absolute;top:-10px;inset-inline-start:14px;background:var(--burg);color:#fff;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .seats{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--ok);background:var(--ok-soft);padding:4px 9px;border-radius:999px}
+  .seats.low{color:var(--warn);background:var(--warn-soft)}
+  .trip .act{margin-top:10px}
+
+  /* route strip */
+  .route{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  .route .k{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .route .line{display:flex;align-items:flex-start}
+  .route .st{font-size:11px;color:#8B98AC;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.3}
+  .route .st b{width:9px;height:9px;border-radius:50%;background:#D5DEEC;display:block}
+  .route .st.on{color:var(--blue);font-weight:700}
+  .route .st.on b{background:var(--blue);box-shadow:0 0 0 3px rgba(27,59,143,.15)}
+  .route .dash{flex:1;height:2px;background:#E3E9F4;margin:4px 3px 0}
+
+  /* stepper */
+  .stepper{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:6px}
+  .stepper button{width:52px;height:52px;border-radius:12px;background:#EEF2F9;font-size:24px;font-weight:700;color:var(--blue);display:grid;place-items:center}
+  .stepper .n{font-size:22px;font-weight:700}
+  .stepper .cap{font-size:12px;color:var(--muted);font-weight:500}
+
+  /* pay rows */
+  .payrow{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:#fff;margin-bottom:10px}
+  .payrow.on{border-color:var(--blue);background:#F7FAFF;box-shadow:0 0 0 3px rgba(27,59,143,.08)}
+  .payrow .dot{width:22px;height:22px;border-radius:50%;border:2px solid #C3CEE2;flex:0 0 auto;display:grid;place-items:center}
+  .payrow.on .dot{border-color:var(--blue);background:var(--blue)}
+  .payrow.on .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+  .payrow .txt{flex:1}
+  .payrow .txt b{display:block;font-size:15.5px}
+  .payrow .txt span{font-size:12.5px;color:var(--muted)}
+
+  /* wallet */
+  .bal{background:linear-gradient(135deg,var(--burg),#5E1230);color:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 8px 22px rgba(140,29,64,.22)}
+  .bal .k{font-size:13px;opacity:.85}
+  .bal .v{font-size:32px;font-weight:700;line-height:1.2;letter-spacing:-1px}
+  .bal .n{font-size:12.5px;opacity:.85;margin-top:4px}
+
+  .upload{border:2px dashed #C3D1EA;background:#F8FAFF;border-radius:18px;padding:14px 16px;text-align:center;margin-bottom:12px}
+  .upload .ic{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center;margin:0 auto 8px;box-shadow:var(--shadow)}
+  .upload b{display:block;font-size:15.5px}
+  .upload span{font-size:13px;color:var(--muted)}
+
+  .status{display:flex;gap:12px;align-items:flex-start;background:var(--warn-soft);border:1px solid #F3DFB8;border-radius:16px;padding:14px;margin-top:14px}
+  .status .ic{font-size:18px;line-height:1.4}
+  .status b{display:block;font-size:14.5px;color:#6B3F03}
+  .status span{font-size:12.5px;color:#8A5C16}
+
+  /* ticket */
+  .hero-ok{background:linear-gradient(135deg,#0C7A4E,#0A6240);color:#fff;border-radius:20px;padding:16px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 22px rgba(12,122,78,.2)}
+  .hero-ok .tick{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:20px}
+  .hero-ok b{font-size:17px;display:block}
+  .hero-ok span{font-size:13px;opacity:.9}
+
+  .ticket{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 10px 26px rgba(16,32,64,.1);margin-top:14px}
+  .ticket .head{background:var(--blue-deep);color:#fff;padding:16px 18px;display:grid;grid-template-columns:1fr auto;align-items:start;gap:10px}
+  .ticket .head .big{font-size:28px;font-weight:700;line-height:1.15;white-space:nowrap}
+  .ticket .head .d{font-size:12.5px;opacity:.85;margin-top:4px}
+  .ticket .head .q{text-align:center}
+  .ticket .head .q b{display:block;font-size:13px}
+  .ticket .body{padding:16px 18px}
+  .ticket .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .ticket .cell .k{font-size:12px;color:var(--muted)}
+  .ticket .cell .v{font-size:15.5px;font-weight:700;margin-top:2px}
+  .perf{border-top:2px dashed #D8E0EE;margin:14px -18px 0;position:relative}
+  .perf::before,.perf::after{content:"";position:absolute;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--bg)}
+  .perf::before{inset-inline-start:-11px}
+  .perf::after{inset-inline-end:-11px}
+  .code{display:flex;align-items:center;justify-content:space-between;padding-top:14px}
+  .code .mono{font-family:'IBM Plex Sans Arabic',monospace;font-size:15px;letter-spacing:2px;font-weight:600}
+  .code .qr{width:56px;height:56px;background:#0E1B33;border-radius:10px;display:grid;place-items:center}
+  .code .qr svg{width:40px;height:40px}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+
+  /* desktop review shell */
+  #deck{display:none}
+  @media (min-width:900px){
+    body{background:#E9EEF8;padding:32px 0 48px}
+    #shell{display:grid;grid-template-columns:360px 1fr;gap:36px;align-items:start;padding:0 32px}
+    #phone{width:390px;height:844px;min-height:0;border-radius:38px;overflow:hidden;border:10px solid #101827;box-shadow:0 24px 60px rgba(14,27,51,.28);background:var(--bg)}
+    #stage{overflow-y:auto;scrollbar-width:none}
+    #stage::-webkit-scrollbar{display:none}
+    .screen{padding-bottom:24px}
+    #deck{display:block;position:sticky;top:32px}
+    #deck h3{margin:0 0 6px;font-size:20px}
+    #deck p{margin:0 0 18px;color:#4A5A76;font-size:14.5px}
+    #deck .list{display:grid;gap:8px}
+    #deck .list button{text-align:start;background:#fff;border:1px solid #D7E0F0;border-radius:14px;padding:12px 14px;font-size:14.5px;font-weight:600;display:flex;gap:10px;align-items:center}
+    #deck .list button .n{width:24px;height:24px;border-radius:50%;background:#EEF2F9;color:#4A5A76;font-size:12px;display:grid;place-items:center;flex:0 0 auto}
+    #deck .list button.on{border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,59,143,.1)}
+    #deck .list button.on .n{background:var(--blue);color:#fff}
+    #deck .note{margin-top:20px;background:#fff;border:1px solid #D7E0F0;border-radius:14px;padding:14px;font-size:13px;color:#4A5A76;line-height:1.6}
+    #deck .note b{color:#0E1B33}
+  }
+
+  /* single-screen screenshot mode */
+  body.shot #shell{display:block;padding:0}
+  body.shot #phone{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+  body.shot #deck{display:none}
+  body.shot #stage{overflow:hidden}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="phone">
+    <div id="stage">
+
+      <!-- ============ 1. الدخول ============ -->
+      <section class="screen" data-screen="login" data-title="الدخول">
+        <div class="brandbar">
+          <svg class="bus" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="4" y="16" width="56" height="30" rx="8" fill="#1B3B8F"/>
+            <rect x="9" y="21" width="12" height="10" rx="3" fill="#FFFFFF" opacity=".92"/>
+            <rect x="24" y="21" width="12" height="10" rx="3" fill="#FFFFFF" opacity=".92"/>
+            <rect x="39" y="21" width="12" height="10" rx="3" fill="#FFFFFF" opacity=".92"/>
+            <rect x="4" y="34" width="56" height="6" fill="#8C1D40"/>
+            <circle cx="17" cy="48" r="5.5" fill="#14265C"/><circle cx="17" cy="48" r="2.2" fill="#fff"/>
+            <circle cx="47" cy="48" r="5.5" fill="#14265C"/><circle cx="47" cy="48" r="2.2" fill="#fff"/>
+          </svg>
+          <div class="brand">Limo<small>حجز مقاعد جهينة ← الكوامل</small></div>
+        </div>
+
+        <h1>مشوارك من جهينة للكوامل،<br>في ٣ دوسات</h1>
+        <p class="lead">اختار رحلتك، احجز كرسيك، وادفع من محفظتك. مفيش دوشة موقف ولا انتظار.</p>
+
+        <div class="field">
+          <label for="ph">رقم الموبايل</label>
+          <input id="ph" inputmode="numeric" placeholder="01X XXXX XXXX" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="pw">كلمة السر</label>
+          <input id="pw" type="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <button class="btn btn-primary" onclick="go('home')">دخول</button>
+        <p class="hint-under">أول مرة؟ <a href="#register" onclick="go('register');return false"><b>اعمل حساب في ١٥ ثانية</b></a></p>
+
+        <div style="margin-top:16px">
+          <button class="btn btn-quiet small" onclick="go('home')">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 .9-3.4.9a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 13.8a6 6 0 0 1 0-3.6V7.6H3.1a10 10 0 0 0 0 8.8l3.3-2.6z"/><path fill="#EA4335" d="M12 6.1c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.6l3.3 2.6A6 6 0 0 1 12 6.1z"/></svg>
+            الدخول بحساب Google
+          </button>
+        </div>
+
+        <p class="tiny">نسيت كلمة السر؟ الإدارة بتعمللك واحدة جديدة على نفس الرقم، من غير كود.</p>
+      </section>
+
+      <!-- ============ 2. حساب جديد ============ -->
+      <section class="screen" data-screen="register" data-title="حساب جديد">
+        <div class="appbar">
+          <button class="iconbtn" onclick="go('login')" aria-label="رجوع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#14265C" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="t">حساب جديد</div>
+        </div>
+
+        <div class="coach">
+          <div class="steps"><span class="on">خطوة واحدة</span><span>بعدها تحجز على طول</span></div>
+          <p>الاسم ورقمك وكلمة السر بس. حسابك راكب من غير ما تختار نوع.</p>
+        </div>
+
+        <div class="field">
+          <label for="rn">الاسم بالكامل</label>
+          <input id="rn" placeholder="مثال: طه ابوخبر" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="rp">رقم الموبايل</label>
+          <input id="rp" inputmode="numeric" placeholder="01X XXXX XXXX" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="rpass">كلمة السر</label>
+          <input id="rpass" type="password" placeholder="جملة تحفظها، ١٥ حرف على الأقل">
+        </div>
+
+        <button class="btn btn-primary" onclick="go('home')">اعمل الحساب وادخل</button>
+        <p class="hint-under">الرقم ده هو اللي بيظهر للسواق وفي التذكرة. تقدر تغيّره من «حسابي» بعدين.</p>
+      </section>
+
+      <!-- ============ 3. الرئيسية والبحث ============ -->
+      <section class="screen" data-screen="home" data-title="الرئيسية والبحث">
+        <div class="appbar">
+          <div>
+            <div style="font-size:19px;font-weight:700">أهلاً يا طه</div>
+            <div style="font-size:13px;color:var(--muted)">مشوارك النهاردة فين؟</div>
+          </div>
+          <div class="spacer"></div>
+          <button class="wallet-chip" onclick="go('wallet')">محفظتك · ٤٥ ج<small>اضغط للشحن</small></button>
+        </div>
+
+        <div class="coach">
+          <div class="steps"><span class="on">١ الخط</span><span>٢ الرحلة</span><span>٣ الدفع</span></div>
+          <p>خطك محدد لك. اختار اليوم، ودوس <span class="hand">«شوف الرحلات»</span>.</p>
+        </div>
+
+        <div class="line-card">
+          <div class="line-dir"><b>جهينة</b><span>←</span><b>الكوامل</b></div>
+          <div class="line-meta">٤ رحلات النهاردة · من ٣٥ ج · نقطة الركوب: الموقف</div>
+        </div>
+
+        <div class="label">اليوم</div>
+        <div class="chips">
+          <button class="chip on" onclick="pick(this)">النهاردة</button>
+          <button class="chip" onclick="pick(this)">بكرة</button>
+        </div>
+
+        <div class="label">وقت الخروج <span class="opt">اختياري</span></div>
+        <div class="chips">
+          <button class="chip on" onclick="pick(this)">أي وقت</button>
+          <button class="chip" onclick="pick(this)">الصبح</button>
+          <button class="chip" onclick="pick(this)">بعد الضهر</button>
+          <button class="chip" onclick="pick(this)">بالليل</button>
+        </div>
+
+        <div style="margin-top:22px">
+          <button class="btn btn-primary" onclick="go('trips')">شوف الرحلات (٤)</button>
+        </div>
+        <p class="hint-under">مش عارف تختار؟ سيبها <b>«أي وقت»</b> وهنجيب أقرب ميعاد ليك.</p>
+
+        <div style="margin-top:14px">
+          <button class="btn btn-ghost small" onclick="go('trips')">محتاج عربية ومفيش رحلة؟ سجّل طلبك</button>
+        </div>
+      </section>
+
+      <!-- ============ 4. الرحلات ============ -->
+      <section class="screen" data-screen="trips" data-title="الرحلات">
+        <div class="appbar">
+          <button class="iconbtn" onclick="go('home')" aria-label="رجوع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#14265C" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="t">الرحلات</div>
+        </div>
+
+        <div class="coach">
+          <div class="steps"><span class="done">١ الخط ✓</span><span class="on">٢ الرحلة</span><span>٣ الدفع</span></div>
+          <p>دوس <span class="hand">«احجز كرسيك»</span> في الرحلة اللي تناسبك.</p>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 14px">
+          <h2>٤ رحلات النهاردة</h2>
+          <span style="font-size:13px;color:var(--muted)">جهينة ← الكوامل</span>
+        </div>
+
+        <div class="trip">
+          <div class="badge">أقرب ميعاد ليك</div>
+          <div class="t-head">
+            <div class="time">٧:٣٠ ص<small>الوصول ٨:٠٥ ص</small></div>
+            <div class="price">٣٥ ج<small>للكرسي</small></div>
+          </div>
+          <div class="t-meta">السواق محمود · عربية ١٤ كرسي · من الموقف</div>
+          <div class="t-badges"><span class="seats">٥ كراسي فاضلة</span></div>
+          <div class="act"><button class="btn btn-primary" onclick="go('book')">احجز كرسيك</button></div>
+        </div>
+
+        <div class="trip">
+          <div class="t-head">
+            <div class="time">٩:٠٠ ص<small>الوصول ٩:٣٥ ص</small></div>
+            <div class="price">٣٥ ج<small>للكرسي</small></div>
+          </div>
+          <div class="t-meta">السواق أشرف · عربية ١٤ كرسي · من الموقف</div>
+          <div class="t-badges"><span class="seats">١١ كرسي فاضي</span></div>
+          <div class="act"><button class="btn btn-ghost" onclick="go('book')">احجز كرسيك</button></div>
+        </div>
+
+        <div class="trip">
+          <div class="t-head">
+            <div class="time">١١:٣٠ ص<small>الوصول ١٢:٠٥ م</small></div>
+            <div class="price">٣٥ ج<small>للكرسي</small></div>
+          </div>
+          <div class="t-meta">السواق محمود · عربية ١٤ كرسي · من الموقف</div>
+          <div class="t-badges"><span class="seats low">٢ كرسي فاضل</span></div>
+          <div class="act"><button class="btn btn-ghost" onclick="go('book')">احجز كرسيك</button></div>
+        </div>
+
+        <p class="hint-under">الأسعار والمقاعد محدثة من الخادم. الكرسي بيتحجز بمجرد ما تدفع من المحفظة.</p>
+      </section>
+
+      <!-- ============ 5. تأكيد الحجز ============ -->
+      <section class="screen" data-screen="book" data-title="تأكيد الحجز">
+        <div class="appbar">
+          <button class="iconbtn" onclick="go('trips')" aria-label="رجوع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#14265C" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="t">تأكيد الحجز</div>
+        </div>
+
+        <div class="coach">
+          <div class="steps"><span class="done">١ ✓</span><span class="done">٢ ✓</span><span class="on">٣ الدفع</span></div>
+          <p>شوف التفاصيل، ودوس <span class="hand">«ادفع من المحفظة»</span>. كرسيك بيتحجز على طول.</p>
+        </div>
+
+        <div class="card sumcard">
+          <div class="time">٧:٣٠ ص</div>
+          <div class="mid">
+            <b>جهينة ← الكوامل</b>
+            <span>النهاردة · السواق محمود · ١٤ كرسي</span>
+          </div>
+          <button style="font-size:13px;font-weight:600;color:var(--blue)" onclick="go('trips')">غيّر</button>
+        </div>
+
+        <div class="label" style="margin-top:0">عدد الكراسي</div>
+        <div class="stepper">
+          <button onclick="seats(-1)" aria-label="كرسي أقل">−</button>
+          <div style="text-align:center">
+            <div class="n" id="seatN">١</div>
+            <div class="cap">الحد الأقصى ٥ · المتاح ٥</div>
+          </div>
+          <button onclick="seats(1)" aria-label="كرسي أكثر">+</button>
+        </div>
+
+        <div class="label">هتركب منين؟</div>
+        <div class="chips">
+          <button class="chip on" onclick="pick(this)">الموقف</button>
+          <button class="chip" onclick="pick(this)">الجامعة</button>
+          <button class="chip" onclick="pick(this)">بنزينة كمال المرسى</button>
+        </div>
+        <p class="hint-under">ده أول مكان في الخط. السواق بيعدّي على الباقي بالترتيب.</p>
+
+        <div class="label">الدفع</div>
+        <div class="payrow on" onclick="pay(this)">
+          <div class="dot"></div>
+          <div class="txt"><b>من محفظتك · ٤٥ ج</b><span>هيتخصم ٣٥ ج · الباقي ١٠ ج</span></div>
+        </div>
+        <div class="payrow" onclick="pay(this)">
+          <div class="dot"></div>
+          <div class="txt"><b>تحويل فودافون كاش</b><span>ترفع الإيصال والإدارة تراجعه · الحجز بيستنى</span></div>
+        </div>
+
+        <p class="hint-under" style="margin:4px 2px 12px">هيتحجز باسم <b>طه ابوخبر · <span class="num">010 000 0000</span></b> · <a href="#book" onclick="return false">تعديل</a></p>
+
+        <button class="btn btn-primary" onclick="go('ticket')">ادفع ٣٥ ج من المحفظة</button>
+        <p class="hint-under">بعد الدوسة دي كرسيك محفوظ، والتذكرة جاهزة في «رحلاتي».</p>
+      </section>
+
+      <!-- ============ 6. المحفظة ============ -->
+      <section class="screen" data-screen="wallet" data-title="المحفظة والشحن">
+        <div class="appbar">
+          <button class="iconbtn" onclick="go('home')" aria-label="رجوع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#14265C" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="t">محفظتي</div>
+        </div>
+
+        <div class="coach">
+          <div class="steps"><span class="on">الشحن</span><span>الإدارة تأكد</span><span>الرصيد يظهر</span></div>
+          <p>حوّل على رقم الإدارة وصوّر الإيصال. <span class="hand">مش محتاج تكتب أي حاجة تانية.</span></p>
+        </div>
+
+        <div class="bal">
+          <div class="k">الرصيد المتاح</div>
+          <div class="v">١٠ ج</div>
+          <div class="n">مش كفاية لرحلة ٣٥ ج · اشحن ٧٠ ج وتبقى معاك لرحلتين</div>
+        </div>
+
+        <div class="label">المبلغ</div>
+        <div class="chips">
+          <button class="chip" onclick="pick(this)">٣٥ ج</button>
+          <button class="chip on" onclick="pick(this)">٧٠ ج</button>
+          <button class="chip" onclick="pick(this)">١٠٠ ج</button>
+          <button class="chip" onclick="pick(this)">مبلغ تاني</button>
+        </div>
+
+        <div class="label">طريقة التحويل</div>
+        <div class="chips">
+          <button class="chip on" onclick="pick(this)">فودافون كاش</button>
+          <button class="chip" onclick="pick(this)">إنستا باي</button>
+        </div>
+        <p class="hint-under" style="margin:8px 2px 4px">هتحوّل من <b class="num">010 000 0000</b> · <a href="#wallet" onclick="return false">غيّر الرقم</a></p>
+
+        <div class="upload" onclick="go('wallet')">
+          <div class="ic">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B3B8F" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+          </div>
+          <b>صوّر إيصال التحويل</b>
+          <span>أو اختار صورة من المعرض · حتى ١٥ ميجا</span>
+        </div>
+
+        <button class="btn btn-primary" onclick="go('wallet')">ابعت الإيصال للإدارة</button>
+
+        <div class="status">
+          <div class="ic">⏳</div>
+          <div><b>آخر إيصال: ٧٠ ج · بانتظار المراجعة</b><span>الإدارة بتأكد التحويل مرة واحدة والرصيد يظهر هنا، عادةً أقل من ساعة. مفيش استرداد كاش: الرصيد بيتصرف على الرحلات بس.</span></div>
+        </div>
+      </section>
+
+      <!-- ============ 7. التذكرة ============ -->
+      <section class="screen" data-screen="ticket" data-title="التذكرة">
+        <div class="appbar">
+          <div class="t">تذكرتك</div>
+          <div class="spacer"></div>
+          <button class="iconbtn" onclick="go('home')" aria-label="الرئيسية">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#14265C" stroke-width="2" stroke-linecap="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-5h-4v5H5a1 1 0 0 1-1-1z"/></svg>
+          </button>
+        </div>
+
+        <div class="hero-ok">
+          <div class="tick">✓</div>
+          <div><b>كرسيك محفوظ</b><span>التذكرة جاهزة، ومش محتاج تطبعها.</span></div>
+        </div>
+
+        <div class="ticket">
+          <div class="head">
+            <div>
+              <div class="big">٧:٣٠ ص</div>
+              <div class="d">النهاردة · السبت ٢٦ ديسمبر</div>
+            </div>
+            <div class="q">
+              <b>كرسي ١</b>
+              <div class="d">عربية ١٤ كرسي</div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="grid">
+              <div class="cell"><div class="k">الخط</div><div class="v">جهينة ← الكوامل</div></div>
+              <div class="cell"><div class="k">تنزل في</div><div class="v">الكوامل</div></div>
+              <div class="cell"><div class="k">هتركب من</div><div class="v">الموقف</div></div>
+              <div class="cell"><div class="k">السواق</div><div class="v">محمود · <span class="num">010 2345 6789</span></div></div>
+            </div>
+            <div class="route">
+              <div class="k">مسار الرحلة</div>
+              <div class="line">
+                <div class="st on"><b></b>الموقف</div>
+                <div class="dash"></div>
+                <div class="st"><b></b>عصارة سروجه</div>
+                <div class="dash"></div>
+                <div class="st"><b></b>الجامعة</div>
+                <div class="dash"></div>
+                <div class="st"><b></b>الكوامل</div>
+              </div>
+            </div>
+            <div class="perf"></div>
+            <div class="code">
+              <div>
+                <div class="k" style="font-size:12px;color:var(--muted)">رقم الحجز</div>
+                <div class="mono">MB482910</div>
+              </div>
+              <div class="qr">
+                <svg viewBox="0 0 24 24" fill="#fff"><path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9-2h3v3h-3v-3zm5 0h2v2h-2v-2zm-5 5h2v2h-2v-2zm3 0h4v2h-4v-2z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row2">
+          <button class="btn btn-primary" onclick="go('ticket')">اتكلم مع السواق</button>
+          <button class="btn btn-quiet" onclick="go('home')">إلغاء الحجز</button>
+        </div>
+
+        <p class="hint-under">خلي التذكرة مفتوحة وانت مستني العربية. الإلغاء متاح لحد ساعة قبل الميعاد، والمبلغ بيرجع لمحفظتك.</p>
+        <p class="tiny">لو الرحلة اتأخرت، السواق بيبعتلك رسالة من هنا. متاح دعم على واتساب الإدارة.</p>
+      </section>
+
+    </div>
+  </div>
+
+  <aside id="deck">
+    <h3>معاينة واجهة الراكب — Limo</h3>
+    <p>نسخة تجريبية للتصميم بس: أرقام ورحلات وهمية، ومفيش أي بيانات حقيقية أو حجوزات.</p>
+    <div class="list" id="deckList"></div>
+    <div class="note">
+      <b>اللي اتشال من الرحلة:</b> اختيار نوع الحساب (عميل/سائق)، حقل الساعة المكتوب، حقل العلامة المميزة، خطوة «البيانات» المنفصلة، كود الخصم من مسار الدفع، وشرح تقني تحت الفورم. كله اتحوّل لاختيارات جاهزة أو اتنقل بره المسار الأساسي.
+    </div>
+  </aside>
+</div>
+
+<script>
+  var order = ['login','register','home','trips','book','wallet','ticket'];
+  var titles = {};
+  document.querySelectorAll('.screen').forEach(function(s){ titles[s.dataset.screen] = s.dataset.title; });
+
+  function show(name){
+    if(order.indexOf(name) < 0) name = 'login';
+    document.querySelectorAll('.screen').forEach(function(s){
+      s.classList.toggle('is-on', s.dataset.screen === name);
+    });
+    document.querySelectorAll('#deckList button').forEach(function(b){
+      b.classList.toggle('on', b.dataset.s === name);
+    });
+    try{ if(location.hash !== '#'+name) history.replaceState(null,'','#'+name); }catch(e){}
+    var stage = document.getElementById('stage'); if(stage) stage.scrollTop = 0;
+    window.scrollTo(0,0);
+  }
+  function go(name){ show(name); }
+
+  var list = document.getElementById('deckList');
+  order.forEach(function(name,i){
+    var b = document.createElement('button');
+    b.dataset.s = name;
+    b.innerHTML = '<span class="n">'+(i+1)+'</span>'+titles[name];
+    b.onclick = function(){ show(name); };
+    list.appendChild(b);
+  });
+
+  function pick(el){
+    var group = el.parentNode;
+    group.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); });
+    el.classList.add('on');
+  }
+  function pay(el){
+    document.querySelectorAll('.payrow').forEach(function(p){ p.classList.remove('on'); });
+    el.classList.add('on');
+  }
+  var seat = 1;
+  function seats(d){
+    seat = Math.min(5, Math.max(1, seat + d));
+    var map = ['٠','١','٢','٣','٤','٥'];
+    document.getElementById('seatN').textContent = map[seat];
+  }
+
+  var params = new URLSearchParams(location.search);
+  var single = params.get('s');
+  if(params.get('shot') === '1' || params.get('s')){
+    document.body.classList.add('shot');
+  }
+  show(single || (location.hash ? location.hash.slice(1) : 'login'));
+  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+</script>
+</body>
+</html>
